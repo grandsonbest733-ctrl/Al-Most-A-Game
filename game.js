@@ -78,106 +78,180 @@ const wallMesh = new THREE.Mesh(wallGeo, wallMat);
 wallMesh.position.y = 1.4;
 arenaGroup.add(wallMesh);
 
-// Vehicle Type Configurations
+// Helper to build distinct 3D vehicle shapes
+function createVehicleMesh(primaryColor, style) {
+    const group = new THREE.Group();
+    let bodyW = 2.1, bodyH = 1.2, bodyL = 4.3, bodyY = 1.0;
+    let cabinW = 1.85, cabinH = 0.95, cabinL = 2.2, cabinY = 1.85, cabinZ = -0.1;
+    let wheelR = 0.44, wheelW = 0.46, wheelX = 1.15, wheelZ = 1.35;
+
+    if (style === 'sedan') {
+        bodyW = 1.9; bodyH = 0.9; bodyL = 4.2; bodyY = 0.85;
+        cabinW = 1.65; cabinH = 0.78; cabinL = 2.0; cabinY = 1.52; cabinZ = -0.1;
+        wheelR = 0.38; wheelW = 0.4; wheelX = 1.0; wheelZ = 1.3;
+    } else if (style === 'compact') {
+        bodyW = 1.75; bodyH = 0.88; bodyL = 3.7; bodyY = 0.8;
+        cabinW = 1.55; cabinH = 0.82; cabinL = 1.85; cabinY = 1.48; cabinZ = -0.15;
+        wheelR = 0.35; wheelW = 0.36; wheelX = 0.92; wheelZ = 1.15;
+    } else if (style === 'classic_sedan') {
+        bodyW = 2.05; bodyH = 1.05; bodyL = 4.8; bodyY = 0.92;
+        cabinW = 1.75; cabinH = 0.85; cabinL = 2.2; cabinY = 1.68; cabinZ = -0.1;
+        wheelR = 0.4; wheelW = 0.42; wheelX = 1.08; wheelZ = 1.55;
+    } else if (style === 'truck_heavy') {
+        bodyW = 2.45; bodyH = 1.5; bodyL = 5.0; bodyY = 1.25;
+        cabinW = 2.2; cabinH = 1.15; cabinL = 2.2; cabinY = 2.22; cabinZ = 0.35;
+        wheelR = 0.56; wheelW = 0.6; wheelX = 1.38; wheelZ = 1.65;
+    } else if (style === 'cyber') {
+        bodyW = 2.35; bodyH = 1.25; bodyL = 4.8; bodyY = 1.1;
+        cabinW = 2.0; cabinH = 0.95; cabinL = 2.5; cabinY = 1.95; cabinZ = 0.1;
+        wheelR = 0.5; wheelW = 0.52; wheelX = 1.28; wheelZ = 1.55;
+    } else if (style === 'truck') {
+        bodyW = 2.3; bodyH = 1.38; bodyL = 4.65; bodyY = 1.12;
+        cabinW = 2.05; cabinH = 1.08; cabinL = 2.2; cabinY = 2.0; cabinZ = 0.3;
+        wheelR = 0.5; wheelW = 0.52; wheelX = 1.26; wheelZ = 1.5;
+    }
+
+    const bodyGeo = new THREE.BoxGeometry(bodyW, bodyH, bodyL);
+    const bodyMat = new THREE.MeshStandardMaterial({ color: primaryColor, roughness: 0.4, metalness: 0.35 });
+    const bodyMesh = new THREE.Mesh(bodyGeo, bodyMat);
+    bodyMesh.position.y = bodyY;
+    group.add(bodyMesh);
+
+    const cabinGeo = new THREE.BoxGeometry(cabinW, cabinH, cabinL);
+    const cabinMat = new THREE.MeshStandardMaterial({ color: 0x20262e, roughness: 0.25 });
+    const cabinMesh = new THREE.Mesh(cabinGeo, cabinMat);
+    cabinMesh.position.set(0, cabinY, cabinZ);
+    group.add(cabinMesh);
+
+    const wheelGeo = new THREE.CylinderGeometry(wheelR, wheelR, wheelW, 16);
+    wheelGeo.rotateZ(Math.PI / 2);
+    const wheelMat = new THREE.MeshStandardMaterial({ color: 0x111111 });
+    [
+        [-wheelX, wheelR, wheelZ],
+        [wheelX, wheelR, wheelZ],
+        [-wheelX, wheelR, -wheelZ],
+        [wheelX, wheelR, -wheelZ]
+    ].forEach(pos => {
+        const wheel = new THREE.Mesh(wheelGeo, wheelMat);
+        wheel.position.set(...pos);
+        group.add(wheel);
+    });
+
+    scene.add(group);
+    return { group, bodyMat, cabinMat };
+}// 10 Vehicles: Speed & Durability judged around 10 = Average
 const vehicleTypes = {
     yukon: {
-        name: "GMC Yukon",
+        name: "2001 GMC Yukon",
+        speedRating: 10,
+        durabilityRating: 11,
         maxSpeed: 0.35,
         acceleration: 0.01,
         turnSpeed: 0.04,
-        damageMultiplier: 1.0,
-        buildMesh: (primaryColor) => {
-            const group = new THREE.Group();
-            const bodyGeo = new THREE.BoxGeometry(2.2, 1.3, 4.4);
-            const bodyMat = new THREE.MeshStandardMaterial({ color: primaryColor, roughness: 0.4, metalness: 0.3 });
-            const bodyMesh = new THREE.Mesh(bodyGeo, bodyMat);
-            bodyMesh.position.y = 1.05;
-            group.add(bodyMesh);
-
-            const cabinGeo = new THREE.BoxGeometry(2.0, 1.0, 2.4);
-            const cabinMat = new THREE.MeshStandardMaterial({ color: 0x222831, roughness: 0.2 });
-            const cabinMesh = new THREE.Mesh(cabinGeo, cabinMat);
-            cabinMesh.position.set(0, 1.95, -0.2);
-            group.add(cabinMesh);
-
-            const wheelGeo = new THREE.CylinderGeometry(0.45, 0.45, 0.5, 16);
-            wheelGeo.rotateZ(Math.PI / 2);
-            const wheelMat = new THREE.MeshStandardMaterial({ color: 0x111111 });
-            [[-1.2, 0.45, 1.4], [1.2, 0.45, 1.4], [-1.2, 0.45, -1.4], [1.2, 0.45, -1.4]].forEach(pos => {
-                const wheel = new THREE.Mesh(wheelGeo, wheelMat);
-                wheel.position.set(...pos);
-                group.add(wheel);
-            });
-            scene.add(group);
-            return { group, bodyMat, cabinMat };
-        }
+        damageMultiplier: 0.95,
+        color: 0x4a525a,
+        style: 'suv'
     },
     camry: {
-        name: "Toyota Camry",
-        maxSpeed: 0.42,
-        acceleration: 0.013,
-        turnSpeed: 0.05,
-        damageMultiplier: 1.4,
-        buildMesh: (primaryColor) => {
-            const group = new THREE.Group();
-            const bodyGeo = new THREE.BoxGeometry(1.9, 0.9, 4.2);
-            const bodyMat = new THREE.MeshStandardMaterial({ color: primaryColor, roughness: 0.3, metalness: 0.4 });
-            const bodyMesh = new THREE.Mesh(bodyGeo, bodyMat);
-            bodyMesh.position.y = 0.85;
-            group.add(bodyMesh);
-
-            const cabinGeo = new THREE.BoxGeometry(1.7, 0.8, 2.0);
-            const cabinMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.2 });
-            const cabinMesh = new THREE.Mesh(cabinGeo, cabinMat);
-            cabinMesh.position.set(0, 1.55, -0.1);
-            group.add(cabinMesh);
-
-            const wheelGeo = new THREE.CylinderGeometry(0.38, 0.38, 0.4, 16);
-            wheelGeo.rotateZ(Math.PI / 2);
-            const wheelMat = new THREE.MeshStandardMaterial({ color: 0x111111 });
-            [[-1.0, 0.38, 1.3], [1.0, 0.38, 1.3], [-1.0, 0.38, -1.3], [1.0, 0.38, -1.3]].forEach(pos => {
-                const wheel = new THREE.Mesh(wheelGeo, wheelMat);
-                wheel.position.set(...pos);
-                group.add(wheel);
-            });
-            scene.add(group);
-            return { group, bodyMat, cabinMat };
-        }
+        name: "2013 Toyota Camry",
+        speedRating: 12,
+        durabilityRating: 7,
+        maxSpeed: 0.41,
+        acceleration: 0.0125,
+        turnSpeed: 0.048,
+        damageMultiplier: 1.35,
+        color: 0x2980b9,
+        style: 'sedan'
     },
     ram: {
-        name: "Dodge Ram",
-        maxSpeed: 0.31,
-        acceleration: 0.009,
-        turnSpeed: 0.035,
-        damageMultiplier: 0.65,
-        buildMesh: (primaryColor) => {
-            const group = new THREE.Group();
-            const bodyGeo = new THREE.BoxGeometry(2.3, 1.4, 4.6);
-            const bodyMat = new THREE.MeshStandardMaterial({ color: primaryColor, roughness: 0.5, metalness: 0.2 });
-            const bodyMesh = new THREE.Mesh(bodyGeo, bodyMat);
-            bodyMesh.position.y = 1.1;
-            group.add(bodyMesh);
-
-            const cabinGeo = new THREE.BoxGeometry(2.1, 1.1, 2.2);
-            const cabinMat = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.2 });
-            const cabinMesh = new THREE.Mesh(cabinGeo, cabinMat);
-            cabinMesh.position.set(0, 2.0, 0.3);
-            group.add(cabinMesh);
-
-            const wheelGeo = new THREE.CylinderGeometry(0.52, 0.52, 0.55, 16);
-            wheelGeo.rotateZ(Math.PI / 2);
-            const wheelMat = new THREE.MeshStandardMaterial({ color: 0x111111 });
-            [[-1.3, 0.52, 1.5], [1.3, 0.52, 1.5], [-1.3, 0.52, -1.5], [1.3, 0.52, -1.5]].forEach(pos => {
-                const wheel = new THREE.Mesh(wheelGeo, wheelMat);
-                wheel.position.set(...pos);
-                group.add(wheel);
-            });
-            scene.add(group);
-            return { group, bodyMat, cabinMat };
-        }
+        name: "2012 Dodge Ram",
+        speedRating: 9,
+        durabilityRating: 14,
+        maxSpeed: 0.32,
+        acceleration: 0.0092,
+        turnSpeed: 0.036,
+        damageMultiplier: 0.72,
+        color: 0x27ae60,
+        style: 'truck'
+    },
+    bronco: {
+        name: "2026 Ford Bronco",
+        speedRating: 11,
+        durabilityRating: 11,
+        maxSpeed: 0.38,
+        acceleration: 0.0115,
+        turnSpeed: 0.044,
+        damageMultiplier: 0.92,
+        color: 0xd35400,
+        style: 'suv'
+    },
+    f150: {
+        name: "2025 Ford F-150",
+        speedRating: 12,
+        durabilityRating: 12,
+        maxSpeed: 0.40,
+        acceleration: 0.012,
+        turnSpeed: 0.04,
+        damageMultiplier: 0.85,
+        color: 0x34495e,
+        style: 'truck'
+    },
+    f350: {
+        name: "2006 Ford F-350 6.0 Powerstroke",
+        speedRating: 8,
+        durabilityRating: 16,
+        maxSpeed: 0.29,
+        acceleration: 0.0085,
+        turnSpeed: 0.032,
+        damageMultiplier: 0.62,
+        color: 0x7f8c8d,
+        style: 'truck_heavy'
+    },
+    silverado: {
+        name: "2015 Chevrolet Silverado Z71",
+        speedRating: 10,
+        durabilityRating: 13,
+        maxSpeed: 0.35,
+        acceleration: 0.0105,
+        turnSpeed: 0.039,
+        damageMultiplier: 0.78,
+        color: 0x1f618d,
+        style: 'truck'
+    },
+    cybertruck: {
+        name: "2024 Tesla Cybertruck",
+        speedRating: 15,
+        durabilityRating: 15,
+        maxSpeed: 0.48,
+        acceleration: 0.016,
+        turnSpeed: 0.045,
+        damageMultiplier: 0.68,
+        color: 0xbdc3c7,
+        style: 'cyber'
+    },
+    towncar: {
+        name: "1987 Lincoln Town Car",
+        speedRating: 7,
+        durabilityRating: 12,
+        maxSpeed: 0.27,
+        acceleration: 0.008,
+        turnSpeed: 0.034,
+        damageMultiplier: 0.86,
+        color: 0x8e44ad,
+        style: 'classic_sedan'
+    },
+    focus: {
+        name: "2007 Ford Focus",
+        speedRating: 11,
+        durabilityRating: 5,
+        maxSpeed: 0.38,
+        acceleration: 0.012,
+        turnSpeed: 0.052,
+        damageMultiplier: 1.65,
+        color: 0xf39c12,
+        style: 'compact'
     }
-};
-
+};let gameMode = 'normal';
 let playerVehicleType = 'yukon';
 let aiVehicleType = 'camry';
 
@@ -201,32 +275,66 @@ const aiState = {
     maxSpeed: 0.33, acceleration: 0.01, friction: 0.96, turnSpeed: 0.04, damageMultiplier: 1.0
 };
 
-function initMatch(pType) {
+function updateVehicleStatBars(vehKey) {
+    const conf = vehicleTypes[vehKey] || vehicleTypes.yukon;
+    const speedNum = conf.speedRating;
+    const durNum = conf.durabilityRating;
+
+    document.getElementById('speedStatNum').innerText = speedNum;
+    document.getElementById('durabilityStatNum').innerText = durNum;
+
+    const speedPct = Math.max(8, Math.min(100, (speedNum / 20) * 100));
+    const durPct = Math.max(8, Math.min(100, (durNum / 20) * 100));
+
+    const speedFill = document.getElementById('speedBarFill');
+    const durFill = document.getElementById('durabilityBarFill');
+
+    speedFill.style.width = speedPct + '%';
+    speedFill.style.backgroundColor = speedNum >= 11 ? '#2ecc71' : (speedNum === 10 ? '#3498db' : '#e67e22');
+
+    durFill.style.width = durPct + '%';
+    durFill.style.backgroundColor = durNum >= 11 ? '#2ecc71' : (durNum === 10 ? '#3498db' : '#e74c3c');
+}
+
+function updateModeDescription(mode) {
+    const desc = document.getElementById('modeDesc');
+    if (mode === 'duel') {
+        desc.innerText = "Duel Mode: You and the AI both drive your selected vehicle.";
+    } else {
+        desc.innerText = "Normal Mode: Pick your ride and face a random opponent.";
+    }
+}
+
+function initMatch(pType, mode = 'normal') {
     playerVehicleType = pType;
+    gameMode = mode;
 
     const keysArr = Object.keys(vehicleTypes);
-    const availableAI = keysArr.filter(k => k !== playerVehicleType);
-    aiVehicleType = availableAI[Math.floor(Math.random() * availableAI.length)] || playerVehicleType;
+    if (gameMode === 'duel') {
+        aiVehicleType = playerVehicleType;
+    } else {
+        const availableAI = keysArr.filter(k => k !== playerVehicleType);
+        aiVehicleType = availableAI[Math.floor(Math.random() * availableAI.length)] || playerVehicleType;
+    }
 
-    // Update the live matchup text banner at top left
-    const pName = vehicleTypes[playerVehicleType].name;
-    const aiName = vehicleTypes[aiVehicleType].name;
-    document.getElementById('playerMatchupText').innerText = `YOU: ${pName}`;
-    document.getElementById('aiMatchupText').innerText = `AI: ${aiName}`;
+    const pConf = vehicleTypes[playerVehicleType];
+    const aiConf = vehicleTypes[aiVehicleType];
+
+    document.getElementById('playerMatchupText').innerText = `YOU: ${pConf.name}`;
+    document.getElementById('aiMatchupText').innerText = `AI: ${aiConf.name}`;
 
     if (playerCar) scene.remove(playerCar.group);
     if (aiCar) scene.remove(aiCar.group);
 
-    playerCar = vehicleTypes[playerVehicleType].buildMesh(playerVehicleType === 'yukon' ? 0x4a525a : (playerVehicleType === 'camry' ? 0x2980b9 : 0x27ae60));
-    aiCar = vehicleTypes[aiVehicleType].buildMesh(0x8b0000);
+    playerCar = createVehicleMesh(pConf.color, pConf.style);
+    const aiColor = gameMode === 'duel' ? 0x8b0000 : (aiConf.color === 0x8b0000 ? 0xc0392b : aiConf.color);
+    aiCar = createVehicleMesh(aiColor, aiConf.style);
 
-    const pConf = vehicleTypes[playerVehicleType];
     playerState.maxSpeed = pConf.maxSpeed;
     playerState.acceleration = pConf.acceleration;
     playerState.turnSpeed = pConf.turnSpeed;
     playerState.damageMultiplier = pConf.damageMultiplier;
 
-    const aiConf = vehicleTypes[aiVehicleType];
     aiState.maxSpeed = aiConf.maxSpeed;
     aiState.acceleration = aiConf.acceleration;
     aiState.turnSpeed = aiConf.turnSpeed;
@@ -307,15 +415,31 @@ wheelContainer.addEventListener('pointerdown', e => {
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 });
 window.addEventListener('pointermove', e => { if (joystickInput.active) handleTouchMove(e.clientX, e.clientY); });
-window.addEventListener('pointerup', () => resetJoystick());// Start Button & Countdown Sequence
+window.addEventListener('pointerup', () => resetJoystick());
+
+const vehSelectElem = document.getElementById('vehicleSelect');
+if (vehSelectElem) {
+    vehSelectElem.addEventListener('change', (e) => {
+        updateVehicleStatBars(e.target.value);
+    });
+}
+
+const modeSelectElem = document.getElementById('modeSelect');
+if (modeSelectElem) {
+    modeSelectElem.addEventListener('change', (e) => {
+        updateModeDescription(e.target.value);
+    });
+}// Start Button & Countdown Sequence
 const startBtn = document.getElementById('startButton');
 if (startBtn) {
     startBtn.addEventListener('click', () => {
         if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
        
         const vehicleSelectElem = document.getElementById('vehicleSelect');
+        const modeSelectElem = document.getElementById('modeSelect');
         const selectedVeh = vehicleSelectElem ? vehicleSelectElem.value : 'yukon';
-        initMatch(selectedVeh);
+        const selectedMode = modeSelectElem ? modeSelectElem.value : 'normal';
+        initMatch(selectedVeh, selectedMode);
 
         document.getElementById('startScreen').style.display = 'none';
        
@@ -542,6 +666,8 @@ function animate() {
 }
 
 // Initialize default layout preview on home screen
-initMatch('yukon');
+updateVehicleStatBars('yukon');
+updateModeDescription('normal');
+initMatch('yukon', 'normal');
 updateHealthUI();
 animate();
